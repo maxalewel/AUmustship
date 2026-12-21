@@ -1,1 +1,41 @@
 # AUmustship
+
+Live shop-floor dashboard for items left to ship before Wednesday, Dec 23, 2026 at 4:30 PM CST.
+
+The page polls `GET /api/status` every 30 seconds and updates in place. The countdown ticks every second.
+
+## Status API
+
+`GET /api/status` is public and returns:
+
+```json
+{
+  "itemsLeft": 6618,
+  "deadline": "2026-12-23T16:30:00-06:00",
+  "topCategories": [
+    { "name": "Layflat", "left": 2451 },
+    { "name": "Hardcover", "left": 2234 },
+    { "name": "7x7s (Everyday Photo Book)", "left": 954 },
+    { "name": "Signature Layflat", "left": 871 }
+  ],
+  "asOf": "Monday, Dec 21, 2026 at 11:22 AM CST",
+  "updatedAt": "2026-12-21T17:22:00.000Z"
+}
+```
+
+`POST /api/status` writes a new snapshot. Send `Authorization: Bearer <UPDATE_API_TOKEN>` and JSON:
+
+```json
+{
+  "itemsLeft": 6618,
+  "topCategories": [
+    { "name": "Layflat", "left": 2451 },
+    { "name": "Hardcover", "left": 2234 },
+    { "name": "7x7s (Everyday Photo Book)", "left": 954 },
+    { "name": "Signature Layflat", "left": 871 }
+  ],
+  "asOf": "Monday, Dec 21, 2026 at 11:22 AM CST"
+}
+```
+
+A successful write returns `200 OK` with the same JSON shape as `GET /api/status`.

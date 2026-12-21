@@ -23,7 +23,7 @@ The page polls `GET /api/status` every 30 seconds and updates in place. The coun
 }
 ```
 
-`POST /api/status` writes a new snapshot. Send `Authorization: Bearer <UPDATE_API_TOKEN>` and JSON:
+`POST /api/status` writes a new snapshot. Send `Authorization: Bearer <MUST_SHIP_WRITE_TOKEN>` and JSON. If `MUST_SHIP_WRITE_TOKEN` is unset, the route falls back to `UPDATE_API_TOKEN`. Leading and trailing whitespace on the token is ignored.
 
 ```json
 {

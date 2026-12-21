@@ -1,4 +1,4 @@
-import { bearerMatches } from "@/lib/auth";
+import { bearerMatches, writeTokenFromEnv } from "@/lib/auth";
 import { getStatus, parseStatusUpdate, saveStatus } from "@/lib/status";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +18,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const expected = process.env.UPDATE_API_TOKEN?.trim() ?? "";
-  if (!bearerMatches(request.headers.get("authorization"), expected)) {
+  if (!bearerMatches(request.headers.get("authorization"), writeTokenFromEnv())) {
     return Response.json({ error: "unauthorized" }, { status: 401, headers: noStore });
   }
 

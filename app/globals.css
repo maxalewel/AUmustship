@@ -47,10 +47,10 @@ body {
 .shell {
   width: min(1100px, calc(100% - 48px));
   margin: 0 auto;
-  padding: 56px 0 72px;
+  padding: 12px 0 12px;
   display: flex;
   flex-direction: column;
-  gap: 64px;
+  gap: 22px;
 }
 
 .hero {
@@ -58,8 +58,8 @@ body {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 36px;
-  padding: 16px 0;
+  gap: 14px;
+  padding: 2px 0;
 }
 
 .eyebrow {
@@ -70,8 +70,8 @@ body {
 }
 
 .hero-number {
-  font-size: min(clamp(7.5rem, 20.7vw, 17.25rem), calc((100vw - 40px) / 2.63));
-  line-height: 0.95;
+  font-size: min(clamp(11.25rem, 31.05vw, 25.875rem), calc((100vw - 40px) / 2.63));
+  line-height: 0.88;
   font-weight: 700;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -99,16 +99,16 @@ body {
   font-size: 22px;
   line-height: 1.3;
   font-weight: 600;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .chart-card {
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 20px;
+  padding: 12px 18px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .bar-row {
@@ -152,17 +152,23 @@ body {
 }
 
 .caption {
-  margin-top: 12px;
+  margin-top: 8px;
   font-size: 14px;
   line-height: 1.4;
   color: var(--text-tertiary);
 }
 
+@media (min-width: 1100px) and (max-height: 780px) {
+  .hero-number {
+    font-size: min(clamp(11.25rem, 31.05vw, 25.875rem), calc((100vw - 40px) / 2.63), 46vh);
+  }
+}
+
 @media (max-width: 720px) {
   .shell {
     width: min(1100px, calc(100% - 32px));
-    padding: 36px 0 48px;
-    gap: 40px;
+    padding: 24px 0 32px;
+    gap: 28px;
   }
 
   .eyebrow {

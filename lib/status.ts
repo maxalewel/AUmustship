@@ -1,6 +1,6 @@
 import { sql } from "./db";
 
-export const DEADLINE = "2026-12-23T16:30:00-06:00";
+export const DEADLINE = "2026-12-23T17:30:00-06:00";
 
 export type Category = {
   name: string;
@@ -96,7 +96,20 @@ export type StatusUpdate = {
   itemsLeft: number;
   topCategories: Category[];
   asOf: string;
+  deadline?: string;
 };
+
+function parseDeadline(value: unknown): string | { error: string } {
+  if (typeof value !== "string") {
+    return { error: "deadline must be an ISO timestamp string" };
+  }
+  const deadline = value.trim();
+  const parsed = Date.parse(deadline);
+  if (!deadline || !Number.isFinite(parsed)) {
+    return { error: "deadline must be a valid ISO timestamp string" };
+  }
+  return deadline;
+}
 
 export function parseStatusUpdate(body: unknown): StatusUpdate | { error: string } {
   if (!body || typeof body !== "object") {
@@ -130,7 +143,12 @@ export function parseStatusUpdate(body: unknown): StatusUpdate | { error: string
     return { error: "asOf must be a non-empty string up to 200 characters" };
   }
   topCategories.sort((a, b) => b.left - a.left || a.name.localeCompare(b.name));
-  return { itemsLeft, topCategories, asOf };
+  if (input.deadline === undefined) {
+    return { itemsLeft, topCategories, asOf };
+  }
+  const deadline = parseDeadline(input.deadline);
+  if (typeof deadline !== "string") return deadline;
+  return { itemsLeft, topCategories, asOf, deadline };
 }
 
 export async function saveStatus(update: StatusUpdate): Promise<ShipStatus> {
@@ -139,10 +157,11 @@ export async function saveStatus(update: StatusUpdate): Promise<ShipStatus> {
      set items_left = $1,
          top_categories = $2::jsonb,
          as_of = $3,
+         deadline = coalesce($4, deadline),
          updated_at = now()
      where id = 1
      returning items_left, deadline, top_categories, as_of, updated_at`,
-    [update.itemsLeft, JSON.stringify(update.topCategories), update.asOf],
+    [update.itemsLeft, JSON.stringify(update.topCategories), update.asOf, update.deadline ?? null],
   );
   if (rows[0]) return rowToStatus(rows[0]);
   await getStatus();

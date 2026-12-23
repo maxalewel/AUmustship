@@ -8,7 +8,7 @@ const geistSans = Geist({
 
 export const metadata: Metadata = {
   title: "Items left to ship",
-  description: "Live shop-floor count of items left to ship before Wednesday, Dec 23 at 4:30 PM CST.",
+  description: "Live shop-floor count of items left to ship before Wednesday, Dec 23 at 5:30 PM CST.",
 };
 
 export default function RootLayout({

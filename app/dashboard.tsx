@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ShipStatus } from "@/lib/status";
 
 const POLL_MS = 30_000;
-const FALLBACK_DEADLINE = "2026-12-23T16:30:00-06:00";
+const FALLBACK_DEADLINE = "2026-12-23T17:30:00-06:00";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -18,6 +18,22 @@ function countdownLabel(deadline: string, now: number): string {
   const mins = Math.floor((secsTotal % 3600) / 60);
   const secs = secsTotal % 60;
   return `${days}d ${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
+}
+
+function deadlineLabel(deadline: string): string {
+  const date = new Date(deadline);
+  if (Number.isNaN(date.getTime())) return "Wednesday, Dec 23 at 5:30 PM CST";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).formatToParts(date);
+  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${value("weekday")}, ${value("month")} ${value("day")} at ${value("hour")}:${value("minute")} ${value("dayPeriod")} ${value("timeZoneName")}`;
 }
 
 export default function Dashboard({ initial }: { initial: ShipStatus | null }) {
@@ -68,6 +84,7 @@ export default function Dashboard({ initial }: { initial: ShipStatus | null }) {
   const maxLeft = Math.max(1, ...categories.map((category) => category.left));
   const deadline = status?.deadline || FALLBACK_DEADLINE;
   const clock = countdownLabel(deadline, now);
+  const deadlineText = deadlineLabel(deadline);
 
   return (
     <main className="shell">
@@ -79,7 +96,7 @@ export default function Dashboard({ initial }: { initial: ShipStatus | null }) {
         <div>
           <div className="eyebrow">Time left to ship</div>
           <div className="hero-clock">{clock}</div>
-          <div className="hero-sub">Wednesday, Dec 23 at 4:30 PM CST</div>
+          <div className="hero-sub">{deadlineText}</div>
         </div>
       </section>
 

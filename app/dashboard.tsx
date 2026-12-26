@@ -5,8 +5,6 @@ import { nextReloadAt } from "@/lib/reload-schedule";
 import type { ShipStatus } from "@/lib/status";
 
 const POLL_MS = 30_000;
-const FALLBACK_DEADLINE = "2026-12-23T17:30:00-06:00";
-
 const fmt = (n: number) => n.toLocaleString("en-US");
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -23,7 +21,7 @@ function countdownLabel(deadline: string, now: number): string {
 
 function deadlineLabel(deadline: string): string {
   const date = new Date(deadline);
-  if (Number.isNaN(date.getTime())) return "Wednesday, Dec 23 at 5:30 PM CST";
+  if (Number.isNaN(date.getTime())) return "";
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Chicago",
     weekday: "long",
@@ -100,22 +98,25 @@ export default function Dashboard({ initial }: { initial: ShipStatus | null }) {
   }, [status]);
 
   const maxLeft = Math.max(1, ...categories.map((category) => category.left));
-  const deadline = status?.deadline || FALLBACK_DEADLINE;
-  const clock = countdownLabel(deadline, now);
-  const deadlineText = deadlineLabel(deadline);
+  const deadline = status?.deadline?.trim() || null;
+  const showCountdown = Boolean(deadline && Number.isFinite(Date.parse(deadline)));
+  const clock = showCountdown && deadline ? countdownLabel(deadline, now) : "";
+  const deadlineText = showCountdown && deadline ? deadlineLabel(deadline) : "";
 
   return (
     <main className="shell">
-      <section className="hero">
+      <section className={showCountdown ? "hero" : "hero no-deadline"}>
         <div>
           <div className="eyebrow">Items left to ship</div>
           <div className="hero-number">{status ? fmt(status.itemsLeft) : "—"}</div>
         </div>
-        <div>
-          <div className="eyebrow">Time left to ship</div>
-          <div className="hero-clock">{clock}</div>
-          <div className="hero-sub">{deadlineText}</div>
-        </div>
+        {showCountdown ? (
+          <div>
+            <div className="eyebrow">Time left to ship</div>
+            <div className="hero-clock">{clock}</div>
+            <div className="hero-sub">{deadlineText}</div>
+          </div>
+        ) : null}
       </section>
 
       <section className="categories">

@@ -1,7 +1,5 @@
 import { sql } from "./db";
 
-export const DEADLINE = "2026-12-23T17:30:00-06:00";
-
 export type Category = {
   name: string;
   left: number;
@@ -9,7 +7,7 @@ export type Category = {
 
 export type ShipStatus = {
   itemsLeft: number;
-  deadline: string;
+  deadline: string | null;
   topCategories: Category[];
   asOf: string;
   updatedAt: string;
@@ -17,7 +15,7 @@ export type ShipStatus = {
 
 type StatusRow = {
   items_left: number;
-  deadline: string;
+  deadline: string | null;
   top_categories: Category[] | string;
   as_of: string;
   updated_at: Date | string;
@@ -49,10 +47,15 @@ function parseCategories(value: Category[] | string): Category[] {
     .sort((a, b) => b.left - a.left || a.name.localeCompare(b.name));
 }
 
+function storedDeadline(value: string | null): string | null {
+  const deadline = value?.trim() ?? "";
+  return deadline === "" ? null : deadline;
+}
+
 function rowToStatus(row: StatusRow): ShipStatus {
   return {
     itemsLeft: Number(row.items_left),
-    deadline: row.deadline || DEADLINE,
+    deadline: storedDeadline(row.deadline),
     topCategories: parseCategories(row.top_categories),
     asOf: row.as_of,
     updatedAt: asIso(row.updated_at),
@@ -72,7 +75,7 @@ export async function getStatus(): Promise<ShipStatus> {
     [
       1,
       6618,
-      DEADLINE,
+      null,
       JSON.stringify([
         { name: "Layflat", left: 2451 },
         { name: "Hardcover", left: 2234 },
@@ -96,16 +99,18 @@ export type StatusUpdate = {
   itemsLeft: number;
   topCategories: Category[];
   asOf: string;
-  deadline?: string;
+  deadline?: string | null;
 };
 
-function parseDeadline(value: unknown): string | { error: string } {
+function parseDeadline(value: unknown): string | null | { error: string } {
+  if (value === null) return null;
   if (typeof value !== "string") {
-    return { error: "deadline must be an ISO timestamp string" };
+    return { error: "deadline must be an ISO timestamp string, null, or empty" };
   }
   const deadline = value.trim();
+  if (deadline === "") return null;
   const parsed = Date.parse(deadline);
-  if (!deadline || !Number.isFinite(parsed)) {
+  if (!Number.isFinite(parsed)) {
     return { error: "deadline must be a valid ISO timestamp string" };
   }
   return deadline;
@@ -147,7 +152,7 @@ export function parseStatusUpdate(body: unknown): StatusUpdate | { error: string
     return { itemsLeft, topCategories, asOf };
   }
   const deadline = parseDeadline(input.deadline);
-  if (typeof deadline !== "string") return deadline;
+  if (deadline !== null && typeof deadline !== "string") return deadline;
   return { itemsLeft, topCategories, asOf, deadline };
 }
 
@@ -157,11 +162,17 @@ export async function saveStatus(update: StatusUpdate): Promise<ShipStatus> {
      set items_left = $1,
          top_categories = $2::jsonb,
          as_of = $3,
-         deadline = coalesce($4, deadline),
+         deadline = case when $4::int = 1 then $5 else deadline end,
          updated_at = now()
      where id = 1
      returning items_left, deadline, top_categories, as_of, updated_at`,
-    [update.itemsLeft, JSON.stringify(update.topCategories), update.asOf, update.deadline ?? null],
+    [
+      update.itemsLeft,
+      JSON.stringify(update.topCategories),
+      update.asOf,
+      update.deadline === undefined ? 0 : 1,
+      update.deadline ?? null,
+    ],
   );
   if (rows[0]) return rowToStatus(rows[0]);
   await getStatus();

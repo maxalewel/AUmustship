@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { nextReloadAt } from "@/lib/reload-schedule";
 import type { ShipStatus } from "@/lib/status";
 
 const POLL_MS = 30_000;
@@ -43,6 +44,23 @@ export default function Dashboard({ initial }: { initial: ShipStatus | null }) {
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    let timer = 0;
+    const schedule = () => {
+      const target = nextReloadAt(Date.now());
+      const delay = Math.max(250, target - Date.now());
+      timer = window.setTimeout(() => {
+        if (Date.now() >= target) {
+          window.location.reload();
+          return;
+        }
+        schedule();
+      }, delay);
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
